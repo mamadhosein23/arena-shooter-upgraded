@@ -3,11 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Live HUD system panels: reactor, quantum link and defense matrix telemetry.">
+<meta name="theme-color" content="#04070f">
 <title>HUD — System Panels</title>
 <style>
 *,*::before,*::after{box-sizing:border-box}
 :root{
-  --bg:#04070f;--panel:#0a111f;--line:#1e2b44;--text:#e8eef7;--muted:#8fa0b8;
+  --bg:#04070f;--panel:#0a111f;--line:#1e2b44;--text:#e8eef7;--muted:#a7b7cc;
   --critical:#ff4d5e;--active:#2dd4ff;--success:#3ddc97;--warn:#ffb020;
   --radius:8px;--font:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
 }
@@ -17,6 +19,7 @@ body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;colo
     linear-gradient(90deg,rgb(45 212 255/.04) 1px,transparent 1px),
     radial-gradient(900px 500px at 50% -10%,#10203d,var(--bg));
   background-size:44px 44px,44px 44px,auto;}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .hud{width:min(1120px,100%)}
 .hud-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:20px}
 .hud-panel{
@@ -32,7 +35,7 @@ body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;colo
 .hud-panel::before{content:"";position:absolute;inset:0;z-index:-2;background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 12%,transparent),transparent 40%)}
 .hud-panel::after{content:"";position:absolute;inset:0;z-index:-1;opacity:.35;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 3px,rgb(0 0 0/.18) 3px 4px)}
 @keyframes alert{50%{box-shadow:0 0 0 1px var(--accent),0 0 28px color-mix(in srgb,var(--accent) 45%,transparent)}}
-.hud-bracket{position:absolute;width:22px;height:22px;border:2px solid var(--accent)}
+.hud-bracket{position:absolute;width:22px;height:22px;border:2px solid var(--accent);pointer-events:none}
 .hud-bracket--tl{top:8px;left:8px;border-right:0;border-bottom:0}
 .hud-bracket--tr{top:8px;right:8px;border-left:0;border-bottom:0}
 .hud-bracket--bl{bottom:8px;left:8px;border-right:0;border-top:0}
@@ -62,17 +65,29 @@ body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;colo
 .hud-progress::-webkit-progress-bar{background:#060b16}
 .hud-progress::-webkit-progress-value{background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 60%,#000),var(--accent));border-radius:999px;transition:width .6s ease}
 .hud-progress::-moz-progress-bar{background:var(--accent);border-radius:999px}
-.hud-button{font:inherit;font-size:13px;letter-spacing:.05em;cursor:pointer;color:var(--accent);background:transparent;border:1px solid var(--accent);border-radius:4px;padding:10px 18px;transition:.2s;min-height:40px}
+.hud-button{font:inherit;font-size:13px;letter-spacing:.05em;cursor:pointer;color:var(--accent);background:transparent;border:1px solid var(--accent);border-radius:4px;padding:10px 18px;transition:background-color .2s,color .2s,transform .2s;min-height:40px}
 .hud-button:hover,.hud-button:focus-visible{background:var(--accent);color:#04101e;outline:none}
 .hud-button:focus-visible{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 40%,transparent)}
 .hud-button:active{transform:translateY(1px)}
 .hud-button:disabled{opacity:.55;cursor:wait}
-@media(max-width:480px){.hud-radar{width:110px;height:110px}.hud-title{font-size:20px}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:480px){
+  body{padding:16px}
+  .hud-radar{width:110px;height:110px}
+  .hud-title{font-size:20px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+@media(print){
+  body{background:#fff;color:#000;padding:0}
+  .hud-panel{break-inside:avoid;box-shadow:none}
+}
 </style>
 </head>
 <body>
-<main class="hud"><div class="hud-grid">
+<main class="hud">
+  <h1 class="sr-only">System panels</h1>
+  <div class="hud-grid">
 
   <section class="hud-panel" data-status="warning" data-live="82" aria-labelledby="reactor-title">
     <span class="hud-bracket hud-bracket--tl" aria-hidden="true"></span><span class="hud-bracket hud-bracket--tr" aria-hidden="true"></span><span class="hud-bracket hud-bracket--bl" aria-hidden="true"></span><span class="hud-bracket hud-bracket--br" aria-hidden="true"></span><span class="hud-base-line" aria-hidden="true"></span>
@@ -107,45 +122,113 @@ body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;colo
     <button class="hud-button" type="button">Run diagnostics</button>
   </section>
 
-</div></main>
+  </div>
+</main>
 <script>
 "use strict";
 const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
 const LABELS={critical:'◈ Critical',warning:'⚠ Warning',active:'◉ Active',success:'✦ Secure'};
-const statusOf=(v,steady=false)=> steady ? 'success' : v>=90 ? 'critical' : v>=65 ? 'warning' : 'active';
-const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const timers=[];
+
+function statusOf(v,previous){
+  if(v>=90) return 'critical';
+  if(v>=87 && previous==='critical') return 'critical';
+  if(v>=65) return 'warning';
+  if(v>=62 && previous==='warning') return 'warning';
+  return 'active';
+}
+
+const motionQuery = matchMedia('(prefers-reduced-motion: reduce)');
+const states = [];
 
 document.querySelectorAll('.hud-panel').forEach(panel=>{
-  if(panel.dataset.steady==='true' || reduceMotion) return;
-  const bar=panel.querySelector('progress'), out=panel.querySelector('[data-value]');
-  const kick=panel.querySelector('[data-kicker]');
-  const suffix=kick.textContent.slice(kick.textContent.indexOf('·')).trim();
-  let val=+panel.dataset.live;
-  const base=val;
-  panel.dataset.status=statusOf(val);
+  const initial = Number.parseFloat(panel.dataset.live);
+  if(!Number.isFinite(initial)) return;
 
-  timers.push(setInterval(()=>{
-    if(document.hidden) return;
-    val = clamp(Math.round(val + (Math.random()*8-4) + (base-val)*0.08), 0, 100);
-    bar.value=val; bar.textContent=val+'%'; out.textContent=val+'%';
-    const st=statusOf(val);
-    if(panel.dataset.status!==st){
-      panel.dataset.status=st;
-      kick.textContent=`${LABELS[st]} ${suffix}`;
-      kick.classList.toggle('hud-kicker--blink', st==='critical');
-    }
-  },1800));
+  const steady = panel.dataset.steady==='true';
+  const startValue = steady ? 100 : clamp(Math.round(initial),0,100);
+  const state = {
+    panel,
+    bar: panel.querySelector('progress'),
+    out: panel.querySelector('[data-value]'),
+    kick: panel.querySelector('[data-kicker]'),
+    title: panel.querySelector('h2')?.textContent.trim() ?? 'Panel',
+    base: startValue,
+    value: startValue,
+    steady,
+    timer: null,
+  };
+  if(!state.bar || !state.out || !state.kick) return;
+
+  const suffix = state.kick.textContent.slice(state.kick.textContent.indexOf('·')).trim();
+  state.suffix = suffix.startsWith('·') ? suffix : '';
+
+  panel.dataset.status = steady ? 'success' : statusOf(startValue,panel.dataset.status);
+  applyState(state,true);
+  states.push(state);
 });
 
-addEventListener('pagehide',()=>timers.forEach(clearInterval),{once:true});
+function applyState(state,force=false){
+  const {panel,bar,out,kick,value,steady} = state;
+  if(steady && !force) return;
 
-document.querySelectorAll('.hud-button').forEach(btn=>btn.addEventListener('click',()=>{
-  if(btn.disabled) return;
-  const original=btn.textContent;
-  btn.disabled=true; btn.setAttribute('aria-busy','true'); btn.textContent='Processing…';
-  setTimeout(()=>{btn.disabled=false;btn.removeAttribute('aria-busy');btn.textContent=original;},900);
-}));
+  const previous = panel.dataset.status;
+  const next = steady ? 'success' : statusOf(value,previous);
+  const label = `${state.title}: ${value} percent`;
+
+  bar.value = value;
+  bar.textContent = `${value}%`;
+  out.textContent = `${value}%`;
+  bar.setAttribute('aria-label',label);
+
+  if(force || next!==previous){
+    panel.dataset.status = next;
+    kick.textContent = `${LABELS[next]}${state.suffix ? ' '+state.suffix : ''}`;
+    kick.classList.toggle('hud-kicker--blink', next==='critical');
+  }
+}
+
+let tickTimer = null;
+function tick(){
+  if(document.hidden || motionQuery.matches) return;
+  for(const state of states){
+    if(state.steady) continue;
+    const drift = Math.random()*8-4;
+    const pull = (state.base-state.value)*0.08;
+    state.value = clamp(Math.round(state.value+drift+pull),0,100);
+    applyState(state);
+  }
+}
+function start(){
+  stop();
+  if(motionQuery.matches) return;
+  tickTimer = setInterval(tick,1800);
+}
+function stop(){
+  if(tickTimer!==null){ clearInterval(tickTimer); tickTimer=null; }
+}
+
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden) stop(); else start();
+});
+motionQuery.addEventListener?.('change',start);
+addEventListener('pagehide',stop,{once:true});
+start();
+
+document.querySelectorAll('.hud-button').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    if(btn.disabled) return;
+    const original = btn.textContent;
+    btn.disabled = true;
+    btn.setAttribute('aria-busy','true');
+    btn.textContent = 'Processing…';
+    setTimeout(()=>{
+      if(!btn.isConnected) return;
+      btn.disabled = false;
+      btn.removeAttribute('aria-busy');
+      btn.textContent = original;
+    },900);
+  });
+});
 </script>
 </body>
 </html>
