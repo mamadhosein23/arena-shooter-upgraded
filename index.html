@@ -103,4 +103,135 @@ body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;colo
 
   <section class="hud-panel" data-status="active" data-live="45" aria-labelledby="network-title">
     <span class="hud-bracket hud-bracket--tl" aria-hidden="true"></span><span class="hud-bracket hud-bracket--tr" aria-hidden="true"></span><span class="hud-bracket hud-bracket--bl" aria-hidden="true"></span><span class="hud-bracket hud-bracket--br" aria-hidden="true"></span><span class="hud-base-line" aria-hidden="true"></span><span class="hud-arrows" aria-hidden="true">&lt;&gt;</span>
-    <div class="hud-radar" aria-hidden="true"><span class="hud-radar__ring"></span><span 
+    <div class="hud-radar" aria-hidden="true"><span class="hud-radar__ring"></span><span class="hud-radar__ring hud-radar__ring--mid"></span><span class="hud-radar__ring hud-radar__ring--inner"></span><span class="hud-radar__sweep"></span><span class="hud-radar__core"></span></div>
+    <p class="hud-kicker" data-kicker>◉ Active · Node 02</p>
+    <h2 class="hud-title" id="network-title">Quantum Link</h2>
+    <p class="hud-copy">Data routing stable across primary subnets.</p>
+    <div class="hud-metric"><span id="network-label">LOAD</span><output data-value for="network-bar">45%</output></div>
+    <progress id="network-bar" class="hud-progress" value="45" max="100" aria-labelledby="network-title network-label">45%</progress>
+    <button class="hud-button" type="button" aria-pressed="false">Pause updates</button>
+  </section>
+
+  <section class="hud-panel" data-status="success" data-live="100" data-steady="true" aria-labelledby="shield-title">
+    <span class="hud-bracket hud-bracket--tl" aria-hidden="true"></span><span class="hud-bracket hud-bracket--tr" aria-hidden="true"></span><span class="hud-bracket hud-bracket--bl" aria-hidden="true"></span><span class="hud-bracket hud-bracket--br" aria-hidden="true"></span><span class="hud-base-line" aria-hidden="true"></span><span class="hud-arrows" aria-hidden="true">&lt;&gt;</span>
+    <div class="hud-radar" aria-hidden="true"><span class="hud-radar__ring"></span><span class="hud-radar__ring hud-radar__ring--mid"></span><span class="hud-radar__ring hud-radar__ring--inner"></span><span class="hud-radar__sweep"></span><span class="hud-radar__core"></span></div>
+    <p class="hud-kicker" data-kicker>✦ Secure · Grid Alpha</p>
+    <h2 class="hud-title" id="shield-title">Defense Matrix</h2>
+    <p class="hud-copy">All perimeter firewalls at peak efficiency.</p>
+    <div class="hud-metric"><span id="shield-label">INTEGRITY</span><output data-value for="shield-bar">100%</output></div>
+    <progress id="shield-bar" class="hud-progress" value="100" max="100" aria-labelledby="shield-title shield-label">100%</progress>
+    <button class="hud-button" type="button" aria-pressed="false" disabled>Updates steady</button>
+  </section>
+
+  </div>
+</main>
+<script>
+"use strict";
+const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
+const LABELS={critical:'◈ Critical',warning:'⚠ Warning',active:'◉ Active',success:'✦ Secure'};
+
+/* Hysteresis: prevents status flickering around 65 / 90 thresholds. */
+function statusOf(v,previous){
+  if(v>=90) return 'critical';
+  if(v>=87 && previous==='critical') return 'critical';
+  if(v>=65) return 'warning';
+  if(v>=62 && previous==='warning') return 'warning';
+  return 'active';
+}
+
+const motionQuery = matchMedia('(prefers-reduced-motion: reduce)');
+const states = [];
+
+document.querySelectorAll('.hud-panel').forEach(panel=>{
+  const initial = Number.parseFloat(panel.dataset.live);
+  if(!Number.isFinite(initial)) return;
+
+  const steady = panel.dataset.steady==='true';
+  const startValue = steady ? 100 : clamp(Math.round(initial),0,100);
+  const state = {
+    panel,
+    bar: panel.querySelector('progress'),
+    out: panel.querySelector('[data-value]'),
+    kick: panel.querySelector('[data-kicker]'),
+    title: panel.querySelector('h2')?.textContent.trim() ?? 'Panel',
+    base: startValue,
+    value: startValue,
+    steady,
+    paused:false,
+  };
+  if(!state.bar || !state.out || !state.kick) return;
+
+  const suffix = state.kick.textContent.slice(state.kick.textContent.indexOf('·')).trim();
+  state.suffix = suffix.startsWith('·') ? suffix : '';
+
+  panel.dataset.status = steady ? 'success' : statusOf(startValue,panel.dataset.status);
+  applyState(state,true);
+  states.push(state);
+});
+
+const announcer = document.querySelector('[data-announcer]');
+
+function applyState(state,force=false){
+  const {panel,bar,out,kick,value,steady} = state;
+  if(steady && !force) return;
+
+  const previous = panel.dataset.status;
+  const next = steady ? 'success' : statusOf(value,previous);
+
+  bar.value = value;
+  bar.textContent = `${value}%`;
+  out.textContent = `${value}%`;
+  // No aria-label here: it would override aria-labelledby on the progress element.
+
+  if(force || next!==previous){
+    panel.dataset.status = next;
+    kick.textContent = `${LABELS[next]}${state.suffix ? ' '+state.suffix : ''}`;
+    kick.classList.toggle('hud-kicker--blink', next==='critical');
+    // Announce only status changes (and never on first paint), not every tick.
+    if(!force && announcer && next!==previous){
+      announcer.textContent = `${state.title} is now ${LABELS[next].replace(/^[\S]+\s/,'')}, ${value} percent`;
+    }
+  }
+}
+
+/* One central timer instead of one interval per panel. */
+let tickTimer = null;
+function tick(){
+  if(document.hidden || motionQuery.matches) return;
+  for(const state of states){
+    if(state.steady || state.paused) continue;
+    const drift = Math.random()*8-4;
+    const pull = (state.base-state.value)*0.08;
+    state.value = clamp(Math.round(state.value+drift+pull),0,100);
+    applyState(state);
+  }
+}
+function start(){
+  stop();
+  if(motionQuery.matches) return;
+  tickTimer = setInterval(tick,1800);
+}
+function stop(){
+  if(tickTimer!==null){ clearInterval(tickTimer); tickTimer=null; }
+}
+
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden) stop(); else start();
+});
+motionQuery.addEventListener?.('change',start);
+addEventListener('pagehide',stop,{once:true});
+start();
+
+/* Buttons actually pause/resume that panel's live updates (steady panel excluded). */
+states.forEach(state=>{
+  const btn = state.panel.querySelector('.hud-button');
+  if(!btn || state.steady) return;
+  btn.addEventListener('click',()=>{
+    state.paused = !state.paused;
+    btn.setAttribute('aria-pressed',String(state.paused));
+    btn.textContent = state.paused ? 'Resume updates' : 'Pause updates';
+  });
+});
+</script>
+</body>
+</html>
