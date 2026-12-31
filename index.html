@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fa" dir="ltr">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -9,7 +9,7 @@
 :root{
   --bg:#04070f;--panel:#0a111f;--line:#1e2b44;--text:#e8eef7;--muted:#8fa0b8;
   --critical:#ff4d5e;--active:#2dd4ff;--success:#3ddc97;--warn:#ffb020;
-  --accent:var(--active);--radius:8px;--font:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --radius:8px;--font:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
 }
 body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;color:var(--text);font-family:var(--font);
   background:
@@ -18,7 +18,7 @@ body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;colo
     radial-gradient(900px 500px at 50% -10%,#10203d,var(--bg));
   background-size:44px 44px,44px 44px,auto;}
 .hud{width:min(1120px,100%)}
-.hud-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:20px}
+.hud-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:20px}
 .hud-panel{
   --accent:var(--active);position:relative;isolation:isolate;overflow:hidden;text-align:center;
   padding:30px 24px 26px;border-radius:var(--radius);border:1px solid var(--line);
@@ -26,14 +26,11 @@ body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;colo
   box-shadow:0 20px 50px rgb(0 0 0/.4),inset 0 0 40px rgb(0 0 0/.25);
   transition:border-color .4s,box-shadow .4s;
 }
-.hud-panel[data-status="critical"]{--accent:var(--critical)}
-.hud-panel[data-status="active"]{--accent:var(--active)}
-.hud-panel[data-status="success"]{--accent:var(--success)}
+.hud-panel[data-status="critical"]{--accent:var(--critical);animation:alert 1.6s ease-in-out infinite}
 .hud-panel[data-status="warning"]{--accent:var(--warn)}
+.hud-panel[data-status="success"]{--accent:var(--success)}
 .hud-panel::before{content:"";position:absolute;inset:0;z-index:-2;background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 12%,transparent),transparent 40%)}
-.hud-panel::after{content:"";position:absolute;inset:0;z-index:-1;opacity:.35;pointer-events:none;
-  background:repeating-linear-gradient(0deg,transparent 0 3px,rgb(0 0 0/.18) 3px 4px)}
-.hud-panel[data-status="critical"]{animation:alert 1.6s ease-in-out infinite}
+.hud-panel::after{content:"";position:absolute;inset:0;z-index:-1;opacity:.35;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 3px,rgb(0 0 0/.18) 3px 4px)}
 @keyframes alert{50%{box-shadow:0 0 0 1px var(--accent),0 0 28px color-mix(in srgb,var(--accent) 45%,transparent)}}
 .hud-bracket{position:absolute;width:22px;height:22px;border:2px solid var(--accent)}
 .hud-bracket--tl{top:8px;left:8px;border-right:0;border-bottom:0}
@@ -42,7 +39,6 @@ body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;colo
 .hud-bracket--br{right:8px;bottom:8px;border-left:0;border-top:0}
 .hud-base-line{position:absolute;left:26px;right:26px;bottom:11px;height:1px;background:color-mix(in srgb,var(--accent) 55%,transparent)}
 .hud-arrows{position:absolute;top:13px;right:18px;color:var(--accent);font-size:12px;opacity:.75}
-/* Radar */
 .hud-radar{position:relative;width:140px;height:140px;margin:8px auto 18px;border-radius:50%;border:1px solid color-mix(in srgb,var(--accent) 50%,transparent)}
 .hud-radar::before,.hud-radar::after{content:"";position:absolute;background:color-mix(in srgb,var(--accent) 20%,transparent)}
 .hud-radar::before{left:50%;top:0;bottom:0;width:1px}.hud-radar::after{top:50%;left:0;right:0;height:1px}
@@ -55,22 +51,20 @@ body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;colo
 @keyframes sweep{to{transform:rotate(360deg)}}
 @keyframes spin{to{transform:rotate(-360deg)}}
 @keyframes pulse{50%{transform:translate(-50%,-50%) scale(1.55);opacity:.55}}
-/* Text */
 .hud-kicker{margin:0 0 8px;color:var(--accent);font-size:12px;letter-spacing:.16em;text-transform:uppercase}
 .hud-kicker--blink{animation:blink 1.1s steps(2,start) infinite}
 @keyframes blink{50%{opacity:.3}}
 .hud-title{margin:0 0 8px;font-size:24px}
 .hud-copy{margin:0 auto 18px;max-width:30ch;color:var(--muted);font-size:14px;line-height:1.65}
 .hud-metric{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;font-size:12px;color:var(--muted)}
-.hud-metric output{color:var(--accent);font-size:20px;font-weight:700}
-/* Progress */
+.hud-metric output{color:var(--accent);font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
 .hud-progress{width:100%;height:10px;margin:0 0 20px;appearance:none;overflow:hidden;border-radius:999px;border:1px solid color-mix(in srgb,var(--accent) 50%,transparent);background:#060b16}
 .hud-progress::-webkit-progress-bar{background:#060b16}
 .hud-progress::-webkit-progress-value{background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 60%,#000),var(--accent));border-radius:999px;transition:width .6s ease}
 .hud-progress::-moz-progress-bar{background:var(--accent);border-radius:999px}
-/* Button */
-.hud-button{font:inherit;font-size:13px;letter-spacing:.05em;cursor:pointer;color:var(--accent);background:transparent;border:1px solid var(--accent);border-radius:4px;padding:10px 18px;transition:.2s}
+.hud-button{font:inherit;font-size:13px;letter-spacing:.05em;cursor:pointer;color:var(--accent);background:transparent;border:1px solid var(--accent);border-radius:4px;padding:10px 18px;transition:.2s;min-height:40px}
 .hud-button:hover,.hud-button:focus-visible{background:var(--accent);color:#04101e;outline:none}
+.hud-button:focus-visible{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 40%,transparent)}
 .hud-button:active{transform:translateY(1px)}
 .hud-button:disabled{opacity:.55;cursor:wait}
 @media(max-width:480px){.hud-radar{width:110px;height:110px}.hud-title{font-size:20px}}
@@ -78,63 +72,79 @@ body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;colo
 </style>
 </head>
 <body>
-<main class="hud" data-theme="dark"><div class="hud-grid">
+<main class="hud"><div class="hud-grid">
 
-  <section class="hud-panel" data-status="critical" data-live="82" aria-labelledby="reactor-title">
+  <section class="hud-panel" data-status="warning" data-live="82" aria-labelledby="reactor-title">
     <span class="hud-bracket hud-bracket--tl" aria-hidden="true"></span><span class="hud-bracket hud-bracket--tr" aria-hidden="true"></span><span class="hud-bracket hud-bracket--bl" aria-hidden="true"></span><span class="hud-bracket hud-bracket--br" aria-hidden="true"></span><span class="hud-base-line" aria-hidden="true"></span>
-    <div class="hud-radar" role="img" aria-label="Reactor scanning visualization"><span class="hud-radar__ring"></span><span class="hud-radar__ring hud-radar__ring--mid"></span><span class="hud-radar__ring hud-radar__ring--inner"></span><span class="hud-radar__sweep" aria-hidden="true"></span><span class="hud-radar__core"></span></div>
-    <p class="hud-kicker hud-kicker--blink" data-kicker>◈ Critical · Reactor 01</p>
+    <div class="hud-radar" aria-hidden="true"><span class="hud-radar__ring"></span><span class="hud-radar__ring hud-radar__ring--mid"></span><span class="hud-radar__ring hud-radar__ring--inner"></span><span class="hud-radar__sweep"></span><span class="hud-radar__core"></span></div>
+    <p class="hud-kicker" data-kicker>⚠ Warning · Reactor 01</p>
     <h2 class="hud-title" id="reactor-title">Core temperature</h2>
     <p class="hud-copy">Temperature approaching the safety threshold.</p>
-    <div class="hud-metric"><span>LOAD</span><output data-value>82%</output></div>
-    <progress class="hud-progress" value="82" max="100" aria-label="Core temperature">82%</progress>
+    <div class="hud-metric"><span id="reactor-label">LOAD</span><output data-value>82%</output></div>
+    <progress class="hud-progress" value="82" max="100" aria-labelledby="reactor-title reactor-label">82%</progress>
     <button class="hud-button" type="button">View telemetry</button>
   </section>
 
   <section class="hud-panel" data-status="active" data-live="45" aria-labelledby="network-title">
     <span class="hud-bracket hud-bracket--tl" aria-hidden="true"></span><span class="hud-bracket hud-bracket--tr" aria-hidden="true"></span><span class="hud-bracket hud-bracket--bl" aria-hidden="true"></span><span class="hud-bracket hud-bracket--br" aria-hidden="true"></span><span class="hud-base-line" aria-hidden="true"></span><span class="hud-arrows" aria-hidden="true">&lt;&gt;</span>
-    <div class="hud-radar" role="img" aria-label="Node scanning visualization"><span class="hud-radar__ring"></span><span class="hud-radar__ring hud-radar__ring--mid"></span><span class="hud-radar__ring hud-radar__ring--inner"></span><span class="hud-radar__sweep" aria-hidden="true"></span><span class="hud-radar__core"></span></div>
+    <div class="hud-radar" aria-hidden="true"><span class="hud-radar__ring"></span><span class="hud-radar__ring hud-radar__ring--mid"></span><span class="hud-radar__ring hud-radar__ring--inner"></span><span class="hud-radar__sweep"></span><span class="hud-radar__core"></span></div>
     <p class="hud-kicker" data-kicker>◉ Active · Node 02</p>
     <h2 class="hud-title" id="network-title">Quantum Link</h2>
     <p class="hud-copy">Data routing stable across primary subnets.</p>
-    <div class="hud-metric"><span>LOAD</span><output data-value>45%</output></div>
-    <progress class="hud-progress" value="45" max="100" aria-label="Quantum link load">45%</progress>
+    <div class="hud-metric"><span id="network-label">LOAD</span><output data-value>45%</output></div>
+    <progress class="hud-progress" value="45" max="100" aria-labelledby="network-title network-label">45%</progress>
     <button class="hud-button" type="button">Configure node</button>
   </section>
 
-  <section class="hud-panel" data-status="success" data-live="100" aria-labelledby="shield-title">
+  <section class="hud-panel" data-status="success" data-live="100" data-steady="true" aria-labelledby="shield-title">
     <span class="hud-bracket hud-bracket--tl" aria-hidden="true"></span><span class="hud-bracket hud-bracket--tr" aria-hidden="true"></span><span class="hud-bracket hud-bracket--bl" aria-hidden="true"></span><span class="hud-bracket hud-bracket--br" aria-hidden="true"></span><span class="hud-base-line" aria-hidden="true"></span><span class="hud-arrows" aria-hidden="true">&lt;&gt;</span>
-    <div class="hud-radar" role="img" aria-label="Defense scanning visualization"><span class="hud-radar__ring"></span><span class="hud-radar__ring hud-radar__ring--mid"></span><span class="hud-radar__ring hud-radar__ring--inner"></span><span class="hud-radar__sweep" aria-hidden="true"></span><span class="hud-radar__core"></span></div>
+    <div class="hud-radar" aria-hidden="true"><span class="hud-radar__ring"></span><span class="hud-radar__ring hud-radar__ring--mid"></span><span class="hud-radar__ring hud-radar__ring--inner"></span><span class="hud-radar__sweep"></span><span class="hud-radar__core"></span></div>
     <p class="hud-kicker" data-kicker>✦ Secure · Grid Alpha</p>
     <h2 class="hud-title" id="shield-title">Defense Matrix</h2>
     <p class="hud-copy">All perimeter firewalls at peak efficiency.</p>
-    <div class="hud-metric"><span>INTEGRITY</span><output data-value>100%</output></div>
-    <progress class="hud-progress" value="100" max="100" aria-label="Defense integrity">100%</progress>
+    <div class="hud-metric"><span id="shield-label">INTEGRITY</span><output data-value>100%</output></div>
+    <progress class="hud-progress" value="100" max="100" aria-labelledby="shield-title shield-label">100%</progress>
     <button class="hud-button" type="button">Run diagnostics</button>
   </section>
 
 </div></main>
 <script>
-const $=s=>document.querySelectorAll(s);
-const statusOf=v=>v>=90?'critical':v>=65?'warning':v<100?'active':'success';
-/* Live telemetry: small drift every 1.8s, status auto-updated */
-$('.hud-panel').forEach(p=>{
-  const bar=p.querySelector('progress'),out=p.querySelector('[data-value]'),kick=p.querySelector('[data-kicker]');
-  const base=+p.dataset.live;let val=base;
-  if(base===100)return;
-  setInterval(()=>{
-    val=Math.max(5,Math.min(98,val+(Math.random()*10-5)));
-    val=Math.round(val);
-    bar.value=val;bar.textContent=val+'%';out.textContent=val+'%';
-    bar.setAttribute('aria-label',p.querySelector('h2').textContent+': '+val+' percent');
+"use strict";
+const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
+const LABELS={critical:'◈ Critical',warning:'⚠ Warning',active:'◉ Active',success:'✦ Secure'};
+const statusOf=(v,steady=false)=> steady ? 'success' : v>=90 ? 'critical' : v>=65 ? 'warning' : 'active';
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const timers=[];
+
+document.querySelectorAll('.hud-panel').forEach(panel=>{
+  if(panel.dataset.steady==='true' || reduceMotion) return;
+  const bar=panel.querySelector('progress'), out=panel.querySelector('[data-value]');
+  const kick=panel.querySelector('[data-kicker]');
+  const suffix=kick.textContent.slice(kick.textContent.indexOf('·')).trim();
+  let val=+panel.dataset.live;
+  const base=val;
+  panel.dataset.status=statusOf(val);
+
+  timers.push(setInterval(()=>{
+    if(document.hidden) return;
+    val = clamp(Math.round(val + (Math.random()*8-4) + (base-val)*0.08), 0, 100);
+    bar.value=val; bar.textContent=val+'%'; out.textContent=val+'%';
     const st=statusOf(val);
-    if(p.dataset.status!==st){p.dataset.status=st;kick.textContent=kick.textContent.replace(/^\S+ \w+/,{critical:'◈ Critical',warning:'⚠ Warning',active:'◉ Active',success:'✦ Secure'}[st]);}
-  },1800);
+    if(panel.dataset.status!==st){
+      panel.dataset.status=st;
+      kick.textContent=`${LABELS[st]} ${suffix}`;
+      kick.classList.toggle('hud-kicker--blink', st==='critical');
+    }
+  },1800));
 });
-/* Buttons: brief busy state */
-$('.hud-button').forEach(b=>b.addEventListener('click',()=>{
-  const t=b.textContent;b.disabled=true;b.textContent='Processing…';
-  setTimeout(()=>{b.disabled=false;b.textContent=t},900);
+
+addEventListener('pagehide',()=>timers.forEach(clearInterval),{once:true});
+
+document.querySelectorAll('.hud-button').forEach(btn=>btn.addEventListener('click',()=>{
+  if(btn.disabled) return;
+  const original=btn.textContent;
+  btn.disabled=true; btn.setAttribute('aria-busy','true'); btn.textContent='Processing…';
+  setTimeout(()=>{btn.disabled=false;btn.removeAttribute('aria-busy');btn.textContent=original;},900);
 }));
 </script>
 </body>
